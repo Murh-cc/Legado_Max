@@ -171,8 +171,9 @@ android {
             }
             applicationIdSuffix = '.release'
 
-            minifyEnabled = true
-            shrinkResources = true
+            // 自用分支：正式版也不做代码混淆/资源压缩，方便后续直接修改 APK。
+            minifyEnabled = false
+            shrinkResources = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'cronet-proguard-rules.pro'
         }
         debug {
