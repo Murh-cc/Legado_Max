@@ -1,5 +1,10 @@
 # 阅读 Max · Legado Max
 
+> **⚠️ 自用分支说明**
+>
+> 本分支是自用版本。作者是代码白痴，所有改动都是 AI 做的，没有能力接受任何建议和意见。
+
+
 <div align="center">
 
 **简体中文** ｜ [English](English.md)
