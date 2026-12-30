@@ -2883,4 +2883,7 @@ Night: %5$s / %6$s / %7$s / %8$s</string>
     <string name="mcp_perm_battery_desc">Stops the system from killing the service while the screen is off or the app stays in the background for a long time.</string>
     <string name="mcp_perm_local_network_title">Local network access</string>
     <string name="mcp_perm_local_network_desc">Android 17 and above: lets other devices on the same network reach the MCP service. Without it only this device can connect.</string>
+    <string name="video_mirror">Mirror video horizontally</string>
+    <string name="video_mirror_on">Horizontal mirror on</string>
+    <string name="video_mirror_off">Horizontal mirror off</string>
 </resources>

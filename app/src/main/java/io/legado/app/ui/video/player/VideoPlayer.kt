@@ -508,6 +508,10 @@ class VideoPlayer : StandardGSYVideoPlayer {
         btnSettings?.setOnClickListener {
             toggleSettingsPanel()
         }
+        findViewById<ImageView>(R.id.mirror_screen)?.setOnClickListener {
+            VideoPlay.videoMirror = !VideoPlay.videoMirror
+            applyVideoTransform()
+        }
         tipView = findViewById(R.id.tip_view)
         if (mIfCurrentIsFullscreen && !VideoPlay.fullBottomProgressBar) {
             mBottomProgressBar = null
@@ -757,6 +761,7 @@ class VideoPlayer : StandardGSYVideoPlayer {
     private fun applyVideoTransform() {
         // 还原按钮的显隐跟着倍率/比例走，渲染视图还没就绪也要更新
         updateResetScreenButton()
+        findViewById<ImageView>(R.id.mirror_screen)?.alpha = if (VideoPlay.videoMirror) 1f else 0.55f
         val renderView = mTextureView?.getShowView() ?: return
         val parentView = renderView.parent as? View ?: return
         val parentWidth = parentView.width.toFloat()
@@ -777,7 +782,8 @@ class VideoPlayer : StandardGSYVideoPlayer {
             }
         }
         val userScale = VideoPlay.videoScale.coerceIn(MIN_VIDEO_SCALE, MAX_VIDEO_SCALE)
-        renderView.scaleX = scaleX * userScale
+        val mirrorScale = if (VideoPlay.videoMirror) -1f else 1f
+        renderView.scaleX = scaleX * userScale * mirrorScale
         renderView.scaleY = scaleY * userScale
     }
 

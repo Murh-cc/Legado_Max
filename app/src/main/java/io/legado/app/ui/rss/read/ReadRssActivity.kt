@@ -1,5 +1,6 @@
 package io.legado.app.ui.rss.read
 
+import io.legado.app.ui.rss.RssTitleBarAutoHide
 import android.annotation.SuppressLint
 
 import android.content.Context
@@ -15,6 +16,7 @@ import android.os.SystemClock
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
@@ -362,6 +364,13 @@ class ReadRssActivity :
             }
             finish()
         }
+        RssTitleBarAutoHide(
+            this,
+            binding.titleBar,
+            binding.webViewContainer,
+            binding.llView.parent as ViewGroup,
+            1,
+        ).install()
     }
 
     override fun onNewIntent(intent: Intent) {

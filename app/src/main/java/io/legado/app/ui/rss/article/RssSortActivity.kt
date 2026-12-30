@@ -2,6 +2,7 @@
 
 package io.legado.app.ui.rss.article
 
+import io.legado.app.ui.rss.RssTitleBarAutoHide
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -15,6 +16,7 @@ import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -262,6 +264,12 @@ class RssSortActivity : VMBaseActivity<ActivityRssArtivlesBinding, RssSortViewMo
             }
             finish()
         }
+        RssTitleBarAutoHide(
+            this,
+            binding.titleBar,
+            binding.root,
+            window.decorView.findViewById<FrameLayout>(android.R.id.content),
+        ).install()
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {

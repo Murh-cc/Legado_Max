@@ -2867,4 +2867,7 @@
     <string name="mcp_perm_battery_desc">避免息屏或长时间停留在后台时被系统停止服务。</string>
     <string name="mcp_perm_local_network_title">本地网络访问</string>
     <string name="mcp_perm_local_network_desc">Android 17 及以上：允许同网段的其它设备访问 MCP 服务；未授予时只有本机能连接。</string>
+    <string name="video_mirror">水平镜像视频</string>
+    <string name="video_mirror_on">已开启水平镜像</string>
+    <string name="video_mirror_off">已关闭水平镜像</string>
 </resources>

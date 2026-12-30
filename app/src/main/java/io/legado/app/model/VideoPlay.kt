@@ -253,6 +253,9 @@ object VideoPlay : CoroutineScope by MainScope() {
     /**  画面大小缩放倍率，1.0 为原始大小  **/
     var videoScale = 1f
 
+    /**  是否水平镜像画面  **/
+    var videoMirror = false
+
     /**
      * 标记阅读开始，开启阅读会话
      */
@@ -640,6 +643,7 @@ object VideoPlay : CoroutineScope by MainScope() {
         isPortraitVideo = false
         videoAspect = VideoPlayer.ASPECT_AUTO
         videoScale = 1f
+        videoMirror = false
         chapter = null
         durVolume = null
         toc = null

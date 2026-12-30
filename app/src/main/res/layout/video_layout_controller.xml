@@ -93,6 +93,16 @@
             app:tint="@android:color/white" />
 
         <ImageView
+            android:id="@+id/mirror_screen"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="@string/video_mirror"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_video_mirror"
+            app:tint="@android:color/white" />
+
+        <ImageView
             android:id="@+id/fullscreen"
             android:layout_width="40dp"
             android:layout_height="40dp"

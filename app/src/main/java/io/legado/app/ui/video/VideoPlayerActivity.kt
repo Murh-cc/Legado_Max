@@ -600,12 +600,26 @@ class VideoPlayerActivity :
         }
     }
 
+    /**
+     * 全屏时按当前视频的真实宽高判断横竖屏；尺寸还没准备好时回退到上一次的结果。
+     */
+    private fun isCurrentVideoPortrait(): Boolean {
+        val videoWidth = playerView.currentVideoWidth
+        val videoHeight = playerView.currentVideoHeight
+        if (videoWidth > 0 && videoHeight > 0) {
+            val isPortrait = videoHeight.toFloat() / videoWidth.toFloat() > 1.2f
+            VideoPlay.isPortraitVideo = isPortrait
+            return isPortrait
+        }
+        return VideoPlay.isPortraitVideo
+    }
+
     private fun toggleFullScreen() {
         isFullScreen = !isFullScreen
         toggleSystemBar(!isFullScreen)
         if (isFullScreen) {
             orientation = requestedOrientation
-            requestedOrientation = if (VideoPlay.isPortraitVideo) {
+            requestedOrientation = if (isCurrentVideoPortrait()) {
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT // 竖屏
             } else {
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE // 横屏

@@ -84,9 +84,22 @@
             android:paddingBottom="8dp"
             android:progressDrawable="@drawable/video_seek_progress"
             android:thumb="@drawable/video_seek_thumb"
-            app:layout_constraintEnd_toStartOf="@+id/rotate_screen"
+            app:layout_constraintEnd_toStartOf="@+id/mirror_screen"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/sprit" />
+
+        <ImageView
+            android:id="@+id/mirror_screen"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:contentDescription="@string/video_mirror"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_video_mirror"
+            app:layout_constraintBottom_toBottomOf="@+id/progress"
+            app:layout_constraintEnd_toStartOf="@+id/rotate_screen"
+            app:layout_constraintTop_toTopOf="@+id/progress"
+            app:tint="@android:color/white" />
 
         <!-- 进度条右侧：纵向/横向全屏切换 -->
         <ImageView
