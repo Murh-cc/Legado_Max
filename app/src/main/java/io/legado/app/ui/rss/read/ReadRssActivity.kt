@@ -586,10 +586,13 @@ class ReadRssActivity :
         viewModel.contentLiveData.observe(this) { content ->
             viewModel.rssArticle?.let {
                 upWebviewSettings()
-                localHtmlLoaded = viewModel.hasPreloadJs
+                // 正文是 ruleContent 生成的本地 HTML：始终注入 Java 桥。
+                // 之前只有源配置了 preloadJs 才注桥，导致正文里的 java.showPhoto /
+                // java.openVideoPlayer 等调用在无 preloadJs 的源里全部失效。
+                localHtmlLoaded = true
                 initJavascriptInterface()
                 val rssSource = viewModel.rssSource
-                val html = viewModel.clHtml(content, rssSource?.style)
+                val html = viewModel.clHtml(content, rssSource?.style, injectBridge = true)
                 val url = NetworkUtils.getAbsoluteURL(it.origin, it.link).substringBefore("@js")
                 val baseUrl = if (rssSource?.loadWithBaseUrl == false) null else url
                 currentWebView.loadDataWithBaseURL(
