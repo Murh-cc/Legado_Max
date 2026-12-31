@@ -132,6 +132,12 @@ class AudioPlayActivity :
     override fun onMenuOpened(featureId: Int, menu: Menu): Boolean {
         menu.findItem(R.id.menu_login)?.isVisible =
             AudioPlay.bookSource?.let { !it.loginUrl.isNullOrBlank() || it.isLoginUiV2() } ?: false
+        if (AudioPlay.isDirect) {
+            menu.findItem(R.id.menu_change_source)?.isVisible = false
+            menu.findItem(R.id.menu_audio_cache)?.isVisible = false
+            menu.findItem(R.id.menu_edit_source)?.isVisible = false
+            menu.findItem(R.id.menu_login)?.isVisible = false
+        }
         menu.findItem(R.id.menu_wake_lock)?.isChecked = AppConfig.audioPlayUseWakeLock
         menu.findItem(R.id.menu_audio_play_cache)?.isChecked = AppConfig.audioPlayCacheEnabled
         menu.findItem(R.id.menu_audio_cache)?.icon?.setTintMutate(primaryTextColor)
@@ -222,6 +228,9 @@ class AudioPlayActivity :
     }
 
     private fun initView() {
+        if (AudioPlay.isDirect) {
+            binding.ivChapter.gone()
+        }
         observeEventSticky<AudioPlay.PlayMode>(EventBus.PLAY_MODE_CHANGED) {
             playMode = it
             updatePlayModeIcon()

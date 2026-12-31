@@ -28,6 +28,13 @@ class AudioPlayViewModel(application: Application) : BaseViewModel(application) 
     val customBtnListData = MutableLiveData<Boolean>()
 
     fun initData(intent: Intent, success: (() -> Unit)) = AudioPlay.apply {
+        if (intent.getBooleanExtra("directAudio", false)) {
+            titleData.postValue(AudioPlay.book?.name ?: "音频")
+            coverData.postValue(AudioPlay.book?.coverUrl)
+            customBtnListData.postValue(false)
+            success()
+            return@apply
+        }
         execute {
             inBookshelf = intent.getBooleanExtra("inBookshelf", true)
             val bookUrl = intent.getStringExtra("bookUrl") ?: book?.bookUrl ?: return@execute

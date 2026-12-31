@@ -165,7 +165,11 @@ class AudioPlayService : BaseService(),
                     AudioPlay.markReadStart()
                     position = when (action) {
                         IntentAction.playNew -> 0
-                        else -> AudioPlay.book?.durChapterPos ?: 0
+                        else -> if (AudioPlay.isDirect) {
+                            AudioPlay.durChapterPos
+                        } else {
+                            AudioPlay.book?.durChapterPos ?: 0
+                        }
                     }
                     url = AudioPlay.durPlayUrl
                     if (playSpeed != 1f) {
@@ -248,8 +252,12 @@ class AudioPlayService : BaseService(),
         //音频离线缓存按书隔离：优先读该书已缓存的音频；是否顺带边播边缓存跟随音频自己的开关（与视频分开）
         val playCacheEnabled = AppConfig.audioPlayCacheEnabled
         //缓存按缓存当时的地址做 key：章节表里的地址过期/被覆盖后，用清单里那个仍能读到缓存的地址播
-        val cachedUrl = book?.let { b ->
-            AudioPlay.durChapter?.let { chapter -> CacheManifestHelper.cachedMediaUrl(b, chapter) }
+        val cachedUrl = if (AudioPlay.isDirect) {
+            null
+        } else {
+            book?.let { b ->
+                AudioPlay.durChapter?.let { chapter -> CacheManifestHelper.cachedMediaUrl(b, chapter) }
+            }
         }
         val playUrl = cachedUrl ?: url
         execute(context = Main) {
@@ -275,7 +283,11 @@ class AudioPlayService : BaseService(),
                     coroutineContext = coroutineContext
                 )
                 exoPlayer.setMediaSource(
-                    analyzeUrl.getMediaSource(this@AudioPlayService, book, playCacheEnabled)
+                    analyzeUrl.getMediaSource(
+                        this@AudioPlayService,
+                        book,
+                        if (AudioPlay.isDirect) false else playCacheEnabled
+                    )
                 )
             }
             exoPlayer.playWhenReady = true

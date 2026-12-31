@@ -1,5 +1,7 @@
 package io.legado.app.help
 
+import io.legado.app.model.AudioPlayInfo
+import io.legado.app.model.AudioPlay
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import androidx.annotation.Keep
@@ -323,6 +325,23 @@ interface JsExtensions : JsEncodeUtils {
     @JavascriptInterface
     fun openVideoPlayer(url: String, title: String, isFloat: Boolean) {
         SourceHelp.openVideoPlayer(getSource(), url, title, isFloat)
+    }
+
+    /**
+     * 打开内置音频播放器，播放直链音频列表。
+     * @param tracksJson 数组 [{title,url,cover}] 或 {title,cover,tracks:[...]}
+     * @param index 起始曲目下标
+     */
+    @JavascriptInterface
+    fun openAudioPlayer(tracksJson: String, index: Int) {
+        AudioPlayInfo.parse(tracksJson)?.let {
+            AudioPlay.openDirect(it, index)
+        }
+    }
+
+    @JavascriptInterface
+    fun openAudioPlayer(tracksJson: String) {
+        openAudioPlayer(tracksJson, 0)
     }
 
     /**

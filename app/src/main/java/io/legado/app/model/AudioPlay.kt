@@ -1,5 +1,8 @@
 package io.legado.app.model
 
+import io.legado.app.utils.startActivity
+import io.legado.app.ui.book.audio.AudioPlayActivity
+import io.legado.app.constant.BookType
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -66,6 +69,13 @@ object AudioPlay : CoroutineScope by MainScope() {
     private val context: Context get() = activityContext ?: serviceContext ?: appCtx
     var callback: CallBack? = null
     var book: Book? = null
+
+    /** 直链音频播放列表；非空时走内存会话，不依赖书源和章节数据库 */
+    var directTracks: List<AudioTrackInfo>? = null
+
+    val isDirect: Boolean
+        get() = directTracks != null
+
     var chapterSize = 0
     var simulatedChapterSize = 0
     var durChapterIndex = 0
@@ -90,10 +100,63 @@ object AudioPlay : CoroutineScope by MainScope() {
     }
 
     /**
+     * 用内存会话初始化直链音频列表，不写书架、不访问书源。
+     */
+    fun initDirect(info: AudioPlayInfo, index: Int) {
+        if (info.tracks.isEmpty()) return
+        val startIndex = index.coerceIn(0, info.tracks.lastIndex)
+        val track = info.tracks[startIndex]
+        stop()
+        directTracks = info.tracks
+        book = Book(
+            bookUrl = "legado://direct-audio",
+            name = info.title.ifBlank { track.title },
+            author = "",
+            coverUrl = info.cover.ifBlank { track.cover },
+            type = BookType.audio
+        ).apply {
+            durChapterIndex = startIndex
+            durChapterPos = 0
+            durChapterTitle = track.title
+        }
+        bookSource = null
+        inBookshelf = false
+        chapterSize = info.tracks.size
+        simulatedChapterSize = info.tracks.size
+        durChapterIndex = startIndex
+        durChapterPos = 0
+        durChapter = BookChapter(
+            url = track.url,
+            title = track.title,
+            bookUrl = book?.bookUrl.orEmpty(),
+            index = startIndex
+        )
+        durPlayUrl = track.url
+        durLyric = null
+        durAudioSize = 0
+        status = Status.STOP
+        postEvent(EventBus.AUDIO_STATE, status)
+        postEvent(EventBus.AUDIO_SUB_TITLE, track.title)
+        postEvent(EventBus.AUDIO_SIZE, 0)
+        postEvent(EventBus.AUDIO_PROGRESS, 0)
+    }
+
+    /**
+     * 打开内置音频播放器播放直链列表。
+     */
+    fun openDirect(info: AudioPlayInfo, index: Int) {
+        initDirect(info, index)
+        appCtx.startActivity<AudioPlayActivity> {
+            putExtra("directAudio", true)
+        }
+    }
+
+    /**
      * 更新数据
      * @param book 书籍
      */
     fun upData(book: Book) {
+        directTracks = null
         AudioPlay.book = book
         chapterSize = appDb.bookChapterDao.getChapterCount(book.bookUrl)
         simulatedChapterSize = if (book.readSimulating()) {
@@ -118,6 +181,7 @@ object AudioPlay : CoroutineScope by MainScope() {
      */
     fun resetData(book: Book) {
         stop()
+        directTracks = null
         AudioPlay.book = book
         lastProgressSaveTime = 0L
         chapterSize = appDb.bookChapterDao.getChapterCount(book.bookUrl)
@@ -148,7 +212,7 @@ object AudioPlay : CoroutineScope by MainScope() {
      * 阅读暂停/停止：以当前章节名收口并落库当前会话
      */
     fun flushReadTime() {
-        if (!AppConfig.enableReadRecord) {
+        if (directTracks != null || !AppConfig.enableReadRecord) {
             return
         }
         val book = book ?: return
@@ -162,7 +226,7 @@ object AudioPlay : CoroutineScope by MainScope() {
     }
 
     fun markReadStart() {
-        if (!AppConfig.enableReadRecord) {
+        if (directTracks != null || !AppConfig.enableReadRecord) {
             return
         }
         val book = book ?: return
@@ -213,6 +277,16 @@ object AudioPlay : CoroutineScope by MainScope() {
      */
     private fun loadPlayUrl() {
         val index = durChapterIndex
+        if (directTracks != null) {
+            val track = directTracks?.getOrNull(index)
+            if (track == null) return
+            upDurChapter()
+            durPlayUrl = track.url
+            durLyric = null
+            callback?.upLyric(null)
+            upPlayUrl()
+            return
+        }
         if (addLoading(index)) {
             val book = book
             val bookSource = bookSource
@@ -312,6 +386,23 @@ object AudioPlay : CoroutineScope by MainScope() {
      * 更新当前章节
      */
     fun upDurChapter() {
+        if (directTracks != null) {
+            val track = directTracks?.getOrNull(durChapterIndex)
+            durChapter = track?.let {
+                BookChapter(
+                    url = it.url,
+                    title = it.title,
+                    bookUrl = book?.bookUrl.orEmpty(),
+                    index = durChapterIndex
+                )
+            }
+            durAudioSize = 0
+            val title = track?.title ?: appCtx.getString(R.string.data_loading)
+            postEvent(EventBus.AUDIO_SUB_TITLE, title)
+            postEvent(EventBus.AUDIO_SIZE, 0)
+            postEvent(EventBus.AUDIO_PROGRESS, durChapterPos)
+            return
+        }
         val book = book ?: return
         durChapter = appDb.bookChapterDao.getChapter(book.bookUrl, durChapterIndex)
         //章节 end 存的是上次播放实测到的时长；历史数据里可能混进过 TIME_UNSET，别拿它当进度条 max
@@ -509,6 +600,7 @@ object AudioPlay : CoroutineScope by MainScope() {
      * @param first 是否首次保存
      */
     fun saveRead(first: Boolean = false) {
+        if (directTracks != null) return
         val book = book ?: return
         Coroutine.async {
             book.lastCheckCount = 0
@@ -535,6 +627,7 @@ object AudioPlay : CoroutineScope by MainScope() {
      * 保存章节长度
      */
     fun saveDurChapter(audioSize: Long) {
+        if (directTracks != null) return
         val chapter = durChapter ?: return
         Coroutine.async {
             durAudioSize = audioSize.toInt()
