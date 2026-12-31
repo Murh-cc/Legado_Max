@@ -15,6 +15,7 @@ class ChapterAdapter(
     private var chapters: List<BookChapter>,
     private var selectedPosition: Int = -1,
     private val isVolume: Boolean = false,
+    private val isGrid: Boolean = false,
     private val onChapterClick: (BookChapter, Int) -> Unit
 ) : RecyclerView.Adapter<ChapterAdapter.ChapterViewHolder>() {
 
@@ -29,6 +30,10 @@ class ChapterAdapter(
         }
         val view = LayoutInflater.from(parent.context)
             .inflate(resourceId, parent, false)
+        if (isGrid) {
+            // 网格模式下让每个卡片占满所在列；原书籍章节的横向列表保持固定宽度
+            view.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+        }
         return ChapterViewHolder(view)
     }
 

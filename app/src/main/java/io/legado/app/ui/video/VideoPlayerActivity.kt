@@ -1,5 +1,8 @@
 package io.legado.app.ui.video
 
+import androidx.recyclerview.widget.GridLayoutManager
+import android.widget.TextView
+import android.widget.LinearLayout
 import io.legado.app.model.RssVideoInfo
 import androidx.appcompat.app.AlertDialog
 import io.legado.app.help.glide.OkHttpModelLoader
@@ -123,6 +126,11 @@ class VideoPlayerActivity :
     private val playerView: VideoPlayer by lazy { binding.playerView }
     private var starMenuItem: MenuItem? = null
     private var initIntroView = false
+    private val lineSelectorView by lazy {
+        LayoutInflater.from(this).inflate(R.layout.view_video_line_selector, binding.chaptersContainer, false)
+    }
+    private val tvLineTitle by lazy { lineSelectorView.findViewById<TextView>(R.id.tvLineTitle) }
+    private val tvLineSubtitle by lazy { lineSelectorView.findViewById<TextView>(R.id.tvLineSubtitle) }
     private val introTextView by lazy {
         initIntroView = true
         val inflater = LayoutInflater.from(this)
@@ -364,6 +372,14 @@ class VideoPlayerActivity :
     private fun showRssVideoInfo() {
         val info = VideoPlay.rssVideoInfo ?: return
         binding.data.visible()
+        // RSS 视频详情区固定高度，内部简介可滚动；避免原来 weight=1 把选集挤到屏幕最底部
+        (binding.data.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+            if (lp.height != 176.dpToPx() || lp.weight != 0f) {
+                lp.height = 176.dpToPx()
+                lp.weight = 0f
+                binding.data.layoutParams = lp
+            }
+        }
         val cover = info.cover.ifBlank { VideoPlay.getDisplayCover().orEmpty() }
         if (cover.isNotBlank()) {
             loadCoverInto(binding.ivCover, cover)
@@ -397,28 +413,57 @@ class VideoPlayerActivity :
     }
 
     private fun showRssVideoEpisodes(info: RssVideoInfo) {
-        if (info.episodes.size <= 1) {
+        val episode = info.currentEpisode()
+        val showLine = (episode?.sources?.size ?: 0) > 1
+        val showGrid = info.episodes.size > 1
+        if (!showLine && !showGrid) {
             binding.chaptersContainer.gone()
             return
         }
         binding.chaptersContainer.visible()
+        if (lineSelectorView.parent == null) {
+            binding.chaptersContainer.addView(lineSelectorView, 0)
+        }
+        lineSelectorView.setOnClickListener { showRssSourcePicker() }
+        lineSelectorView.visibility = if (showLine) View.VISIBLE else View.GONE
+        if (showLine && episode != null) {
+            val source = episode.sources.getOrNull(info.currentSourceIndex)
+            tvLineTitle.text = source?.name?.takeIf { it.isNotBlank() }
+                ?: getString(R.string.play_line_default, info.currentSourceIndex + 1)
+            tvLineSubtitle.text = getString(R.string.play_line_count, episode.sources.size)
+        }
+        if (!showGrid) {
+            binding.chapters.gone()
+            binding.volumes.gone()
+            binding.ivChapter.gone()
+            return
+        }
         binding.volumes.gone()
         binding.chapters.visible()
         binding.ivChapter.gone()
-        val chapters = info.episodes.mapIndexed { index, episode ->
+        val chapters = info.episodes.mapIndexed { index, item ->
             BookChapter(
-                title = episode.title.ifBlank { "第${index + 1}集" },
+                title = item.title.ifBlank { "第${index + 1}集" },
                 index = index
             )
         }
-        val adapter = ChapterAdapter(chapters, info.currentIndex, false) { _, index ->
+        val adapter = ChapterAdapter(
+            chapters, info.currentIndex, false, isGrid = true
+        ) { _, index ->
             if (index != info.currentIndex && VideoPlay.selectRssEpisode(index)) {
                 showRssVideoInfo()
                 VideoPlay.playRssCurrent(playerView)
             }
         }
+        binding.chapters.layoutManager = GridLayoutManager(this, 4)
+        val rows = (info.episodes.size + 3) / 4
+        binding.chapters.layoutParams = binding.chapters.layoutParams.apply {
+            height = minOf((rows * 56 + 16).dpToPx(), 240.dpToPx())
+        }
         binding.chapters.adapter = adapter
-        scrollToDurChapter(binding.chapters, info.currentIndex)
+        binding.chapters.post {
+            binding.chapters.scrollToPosition(info.currentIndex)
+        }
     }
 
     private fun showRssSourcePicker() {
@@ -855,8 +900,6 @@ class VideoPlayerActivity :
             isVisible = VideoPlay.book != null
             icon?.setTintMutate(primaryTextColor)
         }
-        menu.findItem(R.id.menu_change_origin)?.isVisible =
-            VideoPlay.rssVideoInfo?.hasMultipleSources() == true
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -900,7 +943,6 @@ class VideoPlayerActivity :
             R.id.menu_rss_star -> viewModel.addFavorite {
                 VideoPlay.rssStar?.let { showDialogFragment(RssFavoritesDialog(it)) }
             }
-            R.id.menu_change_origin -> showRssSourcePicker()
             R.id.menu_float_window -> startFloatingWindow()
             R.id.menu_video_cache -> showVideoCacheRangeDialog()
             R.id.menu_config_settings -> showDialogFragment(SettingsDialog(this))

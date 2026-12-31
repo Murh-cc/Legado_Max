@@ -20,12 +20,6 @@
         tools:visible="true"/>
 
     <item
-        android:id="@+id/menu_change_origin"
-        android:title="@string/switch_play_source"
-        android:visible="false"
-        app:showAsAction="ifRoom" />
-
-    <item
         android:id="@+id/menu_float_window"
         android:icon="@drawable/ic_float_window"
         android:title="@string/float_window"

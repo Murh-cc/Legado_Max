@@ -2887,4 +2887,6 @@ Night: %5$s / %6$s / %7$s / %8$s</string>
     <string name="video_mirror_on">Horizontal mirror on</string>
     <string name="video_mirror_off">Horizontal mirror off</string>
     <string name="switch_play_source">Switch play source</string>
+    <string name="play_line_count">Play lines · %1$d</string>
+    <string name="play_line_default">Line %1$d</string>
 </resources>
