@@ -2,6 +2,8 @@
 
 package io.legado.app.ui.rss.article
 
+import io.legado.app.lib.dialogs.alert
+import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.ui.rss.RssTitleBarAutoHide
 import android.content.Context
 import android.content.Intent
@@ -347,9 +349,30 @@ class RssSortActivity : VMBaseActivity<ActivityRssArtivlesBinding, RssSortViewMo
         return super.onMenuOpened(featureId, menu)
     }
 
+    private fun alertSearch() {
+        val source = viewModel.rssSource ?: return
+        if (source.searchUrl.isNullOrBlank()) return
+        val alertBinding = DialogEditTextBinding.inflate(layoutInflater).apply {
+            editView.hint = getString(R.string.search)
+            editView.setText(viewModel.searchKey.orEmpty())
+        }
+        alert(R.string.search) {
+            customView { alertBinding.root }
+            okButton {
+                val query = alertBinding.editView.text?.toString()?.trim().orEmpty()
+                if (query.isNotEmpty()) {
+                    clearFocus()
+                    start(this@RssSortActivity, null, source.sourceUrl, query)
+                }
+            }
+            cancelButton()
+        }
+    }
+
     override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.menu_page -> currentArticlesFragment()?.showPagePicker()
+            R.id.menu_search -> alertSearch()
             R.id.menu_login -> startActivity<SourceLoginActivity> {
                 putExtra("type", "rssSource")
                 putExtra("key", viewModel.rssSource?.sourceUrl)

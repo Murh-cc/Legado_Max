@@ -6,13 +6,11 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.appcompat.widget.Toolbar
 import io.legado.app.help.config.AppConfig
 import io.legado.app.ui.widget.TitleBar
 
 /**
- * 订阅内容页 / 订阅文章列表页的标题栏自动隐藏控制器。
- * 默认隐藏标题栏，把高度让给页面内容；右侧贴边的小竖条用于重新显示/隐藏。
+ * 订阅内容页 / 订阅文章列表页：永久隐藏标题栏，右侧小竖条改为打开标题栏原溢出菜单。
  */
 class RssTitleBarAutoHide(
     private val activity: Activity,
@@ -39,33 +37,36 @@ class RssTitleBarAutoHide(
             0
         }
 
-        // 先不可见，保留可测量的高度，等布局完成后再真正隐藏。
+        // 先不可见，保留可测量的高度，等布局完成后再彻底隐藏。
         titleBar.visibility = View.INVISIBLE
         handleParent.post {
-            hideBar()
+            titleBar.visibility = View.GONE
+            insetView.setPadding(0, statusBarHeight, 0, 0)
+
             val barHeight = if (titleBar.height > 0) titleBar.height else statusBarHeight + dp(56)
             val center = statusBarHeight + (barHeight - statusBarHeight) / 2
             val handle = createHandle()
             val lp = FrameLayout.LayoutParams(
-                dp(16),
-                dp(44),
+                dp(28),
+                dp(64),
                 Gravity.TOP or Gravity.END,
             ).apply {
-                topMargin = center - dp(22)
+                topMargin = center - dp(32)
             }
             if (handleIndex != null) {
                 handleParent.addView(handle, handleIndex, lp)
             } else {
                 handleParent.addView(handle, lp)
             }
-            setupArrow()
         }
     }
 
     private fun createHandle(): FrameLayout {
         val handle = FrameLayout(activity).apply {
             elevation = dp(10).toFloat()
-            setOnClickListener { toggle() }
+            setOnClickListener {
+                titleBar.toolbar.showOverflowMenu()
+            }
         }
         val bar = View(activity).apply {
             background = GradientDrawable().apply {
@@ -82,29 +83,5 @@ class RssTitleBarAutoHide(
             ),
         )
         return handle
-    }
-
-    private fun setupArrow() {
-        titleBar.setNavigationOnClickListener { hideBar() }
-        try {
-            val field = Toolbar::class.java.getDeclaredField("mNavButtonView")
-            field.isAccessible = true
-            (field.get(titleBar.toolbar) as? View)?.rotation = 180f
-        } catch (_: Throwable) {
-        }
-    }
-
-    private fun hideBar() {
-        titleBar.visibility = View.GONE
-        insetView.setPadding(0, statusBarHeight, 0, 0)
-    }
-
-    private fun showBar() {
-        titleBar.visibility = View.VISIBLE
-        insetView.setPadding(0, 0, 0, 0)
-    }
-
-    private fun toggle() {
-        if (titleBar.visibility == View.VISIBLE) hideBar() else showBar()
     }
 }

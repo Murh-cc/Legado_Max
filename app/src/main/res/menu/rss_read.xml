@@ -5,31 +5,31 @@
         android:id="@+id/menu_rss_refresh"
         android:title="@string/refresh"
         android:icon="@drawable/ic_refresh_black_24dp"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_rss_search"
         android:title="@string/query_content"
         android:icon="@drawable/ic_search"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_rss_star"
         android:title="@string/favorite"
         android:icon="@drawable/ic_star_border"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_share_it"
         android:title="@string/share"
         android:icon="@drawable/ic_share"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_aloud"
         android:title="@string/read_aloud"
         android:icon="@drawable/ic_volume_up"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_login"

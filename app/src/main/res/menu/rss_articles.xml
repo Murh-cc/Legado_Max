@@ -8,14 +8,14 @@
         android:title="@string/search"
         android:visible="false"
         app:actionViewClass="androidx.appcompat.widget.SearchView"
-        app:showAsAction="always"
+        app:showAsAction="never"
         tools:ignore="AlwaysShowAction"
         tools:visible="true" />
 
     <item
         android:id="@+id/menu_page"
         android:title="@string/menu_page"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_login"
