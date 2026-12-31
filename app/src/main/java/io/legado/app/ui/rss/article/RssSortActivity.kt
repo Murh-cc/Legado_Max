@@ -361,7 +361,6 @@ class RssSortActivity : VMBaseActivity<ActivityRssArtivlesBinding, RssSortViewMo
             okButton {
                 val query = alertBinding.editView.text?.toString()?.trim().orEmpty()
                 if (query.isNotEmpty()) {
-                    this@RssSortActivity.clearFocus()
                     start(this@RssSortActivity, null, source.sourceUrl, query)
                 }
             }
