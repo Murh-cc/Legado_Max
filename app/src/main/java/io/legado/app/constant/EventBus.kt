@@ -60,6 +60,7 @@ object EventBus {
     // ── 视频播放 ──
     const val VIDEO_SUB_TITLE = "VideoSubTitle"             // 视频字幕更新
     const val UP_VIDEO_INFO = "upVideoInfo"                 // 视频信息更新
+    const val RSS_VIDEO_INFO = "rssVideoInfo"               // RSS 视频结构化信息加载完成
     const val VIDEO_CONFIG_CHANGED = "videoConfigChanged"   // 视频播放器配置变化
 
     // ── 系统 ──

@@ -1,5 +1,7 @@
 package io.legado.app.ui.video
 
+import io.legado.app.model.RssVideoInfo
+import androidx.appcompat.app.AlertDialog
 import io.legado.app.help.glide.OkHttpModelLoader
 import io.legado.app.help.glide.ImageLoader
 import android.widget.ImageView
@@ -268,16 +270,20 @@ class VideoPlayerActivity :
         VideoPlay.saveRead()
     }
 
+    private fun loadCoverInto(view: ImageView, cover: String) {
+        val request = ImageLoader.load(this, cover)
+        VideoPlay.source?.getKey()?.takeIf { it.isNotBlank() }?.let { origin ->
+            request.apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, origin))
+        }
+        request.into(view)
+    }
+
     private fun showVideoCover() {
         val cover = VideoPlay.getDisplayCover()?.takeIf { it.isNotBlank() } ?: return
         val coverView = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
         }
-        val request = ImageLoader.load(this, cover)
-        VideoPlay.source?.getKey()?.takeIf { it.isNotBlank() }?.let { origin ->
-            request.apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, origin))
-        }
-        request.into(coverView)
+        loadCoverInto(coverView, cover)
         playerView.setThumbImageView(coverView)
         playerView.setThumbPlay(true)
         playerView.getThumbImageViewLayout()?.visibility = View.VISIBLE
@@ -293,8 +299,12 @@ class VideoPlayerActivity :
         showVideoCover()
         val book = VideoPlay.book
         if (book == null) {
-            binding.data.invisible()
-            binding.chaptersContainer.invisible()
+            if (VideoPlay.rssVideoInfo != null) {
+                showRssVideoInfo()
+            } else {
+                binding.data.invisible()
+                binding.chaptersContainer.invisible()
+            }
             return
         }
         showBook(book)
@@ -346,6 +356,92 @@ class VideoPlayerActivity :
         val jumpMs = minutes * 60 * 1000L
         val newPosition = (currentPosition + jumpMs).coerceIn(0L, duration.toLong())
         playerView.seekTo(newPosition)
+    }
+
+    /**
+     * RSS 视频结构化信息：封面、标题、集数、当前线路、介绍。
+     */
+    private fun showRssVideoInfo() {
+        val info = VideoPlay.rssVideoInfo ?: return
+        binding.data.visible()
+        val cover = info.cover.ifBlank { VideoPlay.getDisplayCover().orEmpty() }
+        if (cover.isNotBlank()) {
+            loadCoverInto(binding.ivCover, cover)
+        }
+        binding.tvName.text = info.title.ifBlank {
+            VideoPlay.videoTitle ?: VideoPlay.rssRecord?.title.orEmpty()
+        }
+        val episode = info.currentEpisode()
+        val source = info.currentSource()
+        val infoLine = listOfNotNull(
+            episode?.title?.takeIf { it.isNotBlank() && info.episodes.size > 1 },
+            source?.name?.takeIf {
+                it.isNotBlank() && (episode?.sources?.size ?: 0) > 1
+            }
+        ).joinToString(" · ")
+        binding.tvAuthor.text = infoLine
+        binding.tvAuthor.visibility = if (infoLine.isBlank()) View.GONE else View.VISIBLE
+        showRssVideoIntro(info.intro)
+        showRssVideoEpisodes(info)
+        invalidateOptionsMenu()
+    }
+
+    private fun showRssVideoIntro(intro: String) {
+        if (pooledWebView != null) {
+            destroyWeb()
+        }
+        binding.tvIntroContainer.removeAllViews()
+        if (intro.isBlank()) return
+        introTextView.text = intro
+        binding.tvIntroContainer.addView(introTextView)
+    }
+
+    private fun showRssVideoEpisodes(info: RssVideoInfo) {
+        if (info.episodes.size <= 1) {
+            binding.chaptersContainer.gone()
+            return
+        }
+        binding.chaptersContainer.visible()
+        binding.volumes.gone()
+        binding.chapters.visible()
+        binding.ivChapter.gone()
+        val chapters = info.episodes.mapIndexed { index, episode ->
+            BookChapter(
+                title = episode.title.ifBlank { "第${index + 1}集" },
+                index = index
+            )
+        }
+        val adapter = ChapterAdapter(chapters, info.currentIndex, false) { _, index ->
+            if (index != info.currentIndex && VideoPlay.selectRssEpisode(index)) {
+                showRssVideoInfo()
+                VideoPlay.playRssCurrent(playerView)
+            }
+        }
+        binding.chapters.adapter = adapter
+        scrollToDurChapter(binding.chapters, info.currentIndex)
+    }
+
+    private fun showRssSourcePicker() {
+        val info = VideoPlay.rssVideoInfo ?: return
+        val episode = info.currentEpisode() ?: return
+        val sources = episode.sources
+        if (sources.size <= 1) return
+        val names = sources.mapIndexed { index, source ->
+            source.name.ifBlank { "线路${index + 1}" }
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.switch_play_source)
+            .setSingleChoiceItems(names, info.currentSourceIndex) { dialog, which ->
+                dialog.dismiss()
+                if (which != info.currentSourceIndex &&
+                    VideoPlay.selectRssSource(which)
+                ) {
+                    showRssVideoInfo()
+                    VideoPlay.playRssCurrent(playerView)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun showBook(book: Book) {
@@ -759,6 +855,8 @@ class VideoPlayerActivity :
             isVisible = VideoPlay.book != null
             icon?.setTintMutate(primaryTextColor)
         }
+        menu.findItem(R.id.menu_change_origin)?.isVisible =
+            VideoPlay.rssVideoInfo?.hasMultipleSources() == true
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -802,6 +900,7 @@ class VideoPlayerActivity :
             R.id.menu_rss_star -> viewModel.addFavorite {
                 VideoPlay.rssStar?.let { showDialogFragment(RssFavoritesDialog(it)) }
             }
+            R.id.menu_change_origin -> showRssSourcePicker()
             R.id.menu_float_window -> startFloatingWindow()
             R.id.menu_video_cache -> showVideoCacheRangeDialog()
             R.id.menu_config_settings -> showDialogFragment(SettingsDialog(this))
@@ -904,6 +1003,10 @@ class VideoPlayerActivity :
     override fun observeLiveBus() {
         observeEventSticky<String>(EventBus.VIDEO_SUB_TITLE) {
             binding.titleBar.title = it
+        }
+
+        observeEvent<Boolean>(EventBus.RSS_VIDEO_INFO) {
+            showRssVideoInfo()
         }
 
         observeEvent<ArrayList<Int>>(EventBus.UP_VIDEO_INFO) {

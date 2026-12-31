@@ -217,6 +217,9 @@ object VideoPlay : CoroutineScope by MainScope() {
 
     /** 调用方传入的视频封面地址（RSS/直链视频用） */
     var videoCover: String? = null
+
+    /** RSS 视频源通过 ruleContent 返回的结构化信息 */
+    var rssVideoInfo: RssVideoInfo? = null
     var singleUrl = false
     var videoTitle: String? = null
     var source: BaseSource? = null
@@ -360,16 +363,32 @@ object VideoPlay : CoroutineScope by MainScope() {
             } else {
                 Rss.getContent(loadScope, rssArticle, ruleContent, s)
                     .onSuccess(IO) { content ->
-                        val content = content.trim()
-                        val mUrl = if (content.isEmpty()) {
-                            throw ContentEmptyException("正文为空")
-                        } else if (content.startsWith("<")) { // 当作mpd文本
-                            val name = MD5Utils.md5Encode(content) + ".mpd"
-                            val file = FileUtils.createFileIfNotExist(videoTempFile, name)
-                            file.writeText(content)
-                            Uri.fromFile(file).toString()
+                        val rawContent = content.trim()
+                        val videoInfo = RssVideoInfo.parse(rawContent, rssArticle.link)
+                        val mUrl = if (videoInfo != null) {
+                            rssVideoInfo = videoInfo
+                            if (videoInfo.title.isNotBlank()) videoTitle = videoInfo.title
+                            if (videoInfo.cover.isNotBlank()) videoCover = videoInfo.cover
+                            postEvent(EventBus.RSS_VIDEO_INFO, true)
+                            postEvent(
+                                EventBus.VIDEO_SUB_TITLE,
+                                videoTitle ?: rssArticle.title
+                            )
+                            val currentUrl = videoInfo.currentUrl()
+                                ?: throw ContentEmptyException("视频地址为空")
+                            NetworkUtils.getAbsoluteURL(rssArticle.link, currentUrl)
                         } else {
-                            NetworkUtils.getAbsoluteURL(rssArticle.link, content)
+                            rssVideoInfo = null
+                            if (rawContent.isEmpty()) {
+                                throw ContentEmptyException("正文为空")
+                            } else if (rawContent.startsWith("<")) { // 当作mpd文本
+                                val name = MD5Utils.md5Encode(rawContent) + ".mpd"
+                                val file = FileUtils.createFileIfNotExist(videoTempFile, name)
+                                file.writeText(rawContent)
+                                Uri.fromFile(file).toString()
+                            } else {
+                                NetworkUtils.getAbsoluteURL(rssArticle.link, rawContent)
+                            }
                         }
                         videoUrl = mUrl
                         val analyzeUrl = AnalyzeUrl(
@@ -381,7 +400,12 @@ object VideoPlay : CoroutineScope by MainScope() {
                         withContext(Main) {
                             player.mapHeadData = analyzeUrl.headerMap
                             applyOverrideExtension(player, playUrl)
-                            player.setUp(playUrl, false, File(appCtx.externalCache, "exoplayer"), rssArticle.title)
+                            player.setUp(
+                                playUrl,
+                                false,
+                                File(appCtx.externalCache, "exoplayer"),
+                                videoTitle ?: rssArticle.title
+                            )
                             if (autoPlay) {
                                 player.startPlayLogic()
                             }
@@ -641,6 +665,7 @@ object VideoPlay : CoroutineScope by MainScope() {
         rssStar = null
         rssRecord = null
         videoCover = null
+        rssVideoInfo = null
         danmakuStr = null
         danmakuFile = null
         lockCurScreen = false
@@ -775,20 +800,54 @@ object VideoPlay : CoroutineScope by MainScope() {
             }
             rssStar?.let {
                 it.durPos = durPos
-                videoTitle = it.title
+                if (rssVideoInfo?.title.isNullOrBlank()) videoTitle = it.title
                 appDb.rssStarDao.update(it)
             }
             rssRecord?.let {
                 it.durPos = durPos
-                videoTitle = it.title
+                if (rssVideoInfo?.title.isNullOrBlank()) videoTitle = it.title
                 appDb.rssReadRecordDao.update(it)
             }
             postEvent(EventBus.VIDEO_SUB_TITLE, videoTitle ?: appCtx.getString(R.string.data_loading))
         }
     }
 
+    /**
+     * 选择 RSS 视频的某一集，URL 由该集默认线路提供。
+     * 调用方随后用 [playRssCurrent] 播放。
+     */
+    fun selectRssEpisode(index: Int): Boolean {
+        val info = rssVideoInfo ?: return false
+        if (!info.selectEpisode(index)) return false
+        videoUrl = info.currentUrl()
+        return !videoUrl.isNullOrBlank()
+    }
+
+    /**
+     * 选择当前集的某条播放线路。
+     */
+    fun selectRssSource(index: Int): Boolean {
+        val info = rssVideoInfo ?: return false
+        if (!info.selectSource(index)) return false
+        videoUrl = info.currentUrl()
+        return !videoUrl.isNullOrBlank()
+    }
+
+    /**
+     * 用当前已选中的 RSS 视频集/线路重新开始播放。
+     * 置 singleUrl 后走现有直链播放路径，不再重新执行 ruleContent。
+     */
+    fun playRssCurrent(player: StandardGSYVideoPlayer): Boolean {
+        val url = rssVideoInfo?.currentUrl()?.takeIf { it.isNotBlank() } ?: return false
+        videoUrl = url
+        singleUrl = true
+        startPlay(player)
+        return true
+    }
+
     fun getDisplayCover(): String? =
-        videoCover?.takeIf { it.isNotBlank() }
+        rssVideoInfo?.cover?.takeIf { it.isNotBlank() }
+            ?: videoCover?.takeIf { it.isNotBlank() }
             ?: book?.let { BookCover.getDisplayCover(it) }
             ?: rssStar?.image
             ?: rssRecord?.image

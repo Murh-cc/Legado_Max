@@ -2870,4 +2870,5 @@
     <string name="video_mirror">水平镜像视频</string>
     <string name="video_mirror_on">已开启水平镜像</string>
     <string name="video_mirror_off">已关闭水平镜像</string>
+    <string name="switch_play_source">切换线路</string>
 </resources>
