@@ -377,6 +377,7 @@ class WebJsExtensions(
             const JSBridgeCallbacks = {};
             const java = window.$nameJava;
             delete window.$nameJava;
+            if (typeof window.java === 'undefined') window.java = java;
             const source = window.$nameSource;
             delete window.$nameSource;
             const cache = window.$nameCache;
@@ -526,6 +527,7 @@ class WebJsExtensions(
             const JSBridgeCallbacks = {};
             const java = window.$nameJava;
             delete window.$nameJava;
+            if (typeof window.java === 'undefined') window.java = java;
             const cache = window.$nameCache;
             delete window.$nameCache;
             function run(jsCode) {

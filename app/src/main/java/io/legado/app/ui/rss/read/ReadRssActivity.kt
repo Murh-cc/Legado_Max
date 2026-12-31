@@ -1031,6 +1031,9 @@ class ReadRssActivity :
          */
         override fun onPageFinished(view: WebView, url: String) {
             super.onPageFinished(view, url)
+            // 页面加载完成后再次注入；脚本内有 __legadoRssImageClickBound 防重复。
+            // 只挂在 onPageStarted 时，部分 loadDataWithBaseURL 页面会在文档替换后丢失监听。
+            view.evaluateJavascript(rssImageClickJs, null)
 
             // 页面加载完成后恢复订阅源配置的缓存模式（刷新时临时设为 LOAD_NO_CACHE）
             viewModel.rssSource?.let {
