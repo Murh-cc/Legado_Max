@@ -30,7 +30,7 @@ class AudioPlayViewModel(application: Application) : BaseViewModel(application) 
     fun initData(intent: Intent, success: (() -> Unit)) = AudioPlay.apply {
         if (intent.getBooleanExtra("directAudio", false)) {
             titleData.postValue(AudioPlay.book?.name ?: "音频")
-            coverData.postValue(AudioPlay.book?.coverUrl)
+            coverData.postValue(AudioPlay.book?.coverUrl.orEmpty())
             customBtnListData.postValue(false)
             success()
             return@apply
