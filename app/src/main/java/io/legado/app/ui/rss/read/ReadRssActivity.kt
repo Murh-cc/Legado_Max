@@ -182,6 +182,30 @@ class ReadRssActivity :
         imm.showSoftInput(binding.etFindInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
     }
 
+    /**
+     * 订阅正文里的图片：点击时调用内置图片查看器（PhotoDialog，支持双指缩放）。
+     * 没有 java 桥的第三方页面不做处理。
+     */
+    private val rssImageClickJs = """
+        (function(){
+          if (window.__legadoRssImageClickBound) return;
+          window.__legadoRssImageClickBound = true;
+          document.addEventListener('click', function(e) {
+            var target = e.target;
+            if (!target || target.tagName !== 'IMG') return;
+            var src = target.currentSrc || target.src;
+            if (!src) return;
+            try {
+              if (window.java && typeof window.java.showPhoto === 'function') {
+                e.preventDefault();
+                e.stopPropagation();
+                window.java.showPhoto(src);
+              }
+            } catch (err) {}
+          }, true);
+        })();
+    """.trimIndent()
+
     private val clearHighlightJs = """
         (function(){
             document.querySelectorAll('.legado-hl').forEach(function(e){
@@ -850,6 +874,7 @@ class ReadRssActivity :
             }
             super.onPageStarted(view, url, favicon)
             currentWebView.evaluateJavascript(basicJs, null)
+            currentWebView.evaluateJavascript(rssImageClickJs, null)
         }
 
         private var jsInjected = false

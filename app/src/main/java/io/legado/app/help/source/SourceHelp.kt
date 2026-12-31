@@ -211,11 +211,14 @@ object SourceHelp {
         }
     }
 
-    fun openVideoPlayer(source: BaseSource?, url: String, title: String, isFloat: Boolean) {
+    fun openVideoPlayer(
+        source: BaseSource?, url: String, title: String, isFloat: Boolean, cover: String? = null
+    ) {
         if (isFloat) {
             val intent = Intent(appCtx, VideoPlayService::class.java).apply {
                 putExtra("videoUrl", url)
                 putExtra("videoTitle", title)
+                putExtra("videoCover", cover)
                 putExtra("sourceKey", source?.getKey())
                 putExtra("sourceType", source?.getSourceType())
             }
@@ -224,6 +227,7 @@ object SourceHelp {
             appCtx.startActivity<VideoPlayerActivity> {
                 putExtra("videoUrl", url)
                 putExtra("videoTitle", title)
+                putExtra("videoCover", cover)
                 putExtra("sourceKey", source?.getKey())
                 putExtra("sourceType", source?.getSourceType())
             }

@@ -1,5 +1,7 @@
 package io.legado.app.service
 
+import io.legado.app.help.glide.OkHttpModelLoader
+import com.bumptech.glide.request.RequestOptions
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -167,18 +169,7 @@ class VideoPlayService : BaseService() {
         initMediaSession()
         initBroadcastReceiver()
         application.registerActivityLifecycleCallbacks(activityLifecycleCallbacks)
-        execute {
-            ImageLoader
-                .loadBitmap(this@VideoPlayService, VideoPlay.getDisplayCover())
-                .submit()
-                .get()
-        }.onSuccess {
-            if (it.width > 16 && it.height > 16) {
-                cover = it
-                upMediaMetadata()
-                upVideoPlayNotification()
-            }
-        }
+        loadVideoCover()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -225,6 +216,8 @@ class VideoPlayService : BaseService() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            VideoPlay.videoCover = intent.getStringExtra("videoCover")
+            loadVideoCover()
             VideoPlay.startPlay(playerView)
             VideoPlay.saveRead()
         } else {
@@ -237,6 +230,22 @@ class VideoPlayService : BaseService() {
             createFloatingWindow()
         }
         return super.onStartCommand(intent, flags, startId)
+    }
+
+    private fun loadVideoCover() {
+        execute {
+            val request = ImageLoader.loadBitmap(this@VideoPlayService, VideoPlay.getDisplayCover())
+            VideoPlay.source?.getKey()?.takeIf { it.isNotBlank() }?.let { origin ->
+                request.apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, origin))
+            }
+            request.submit().get()
+        }.onSuccess {
+            if (it.width > 16 && it.height > 16) {
+                cover = it
+                upMediaMetadata()
+                upVideoPlayNotification()
+            }
+        }
     }
 
     @SuppressLint("UnspecifiedImmutableFlag")

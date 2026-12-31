@@ -214,6 +214,9 @@ object VideoPlay : CoroutineScope by MainScope() {
     private var isLoading = false
     private val loadScope = CoroutineScope(SupervisorJob() + IO)
     var videoUrl: String? = null // 播放链接
+
+    /** 调用方传入的视频封面地址（RSS/直链视频用） */
+    var videoCover: String? = null
     var singleUrl = false
     var videoTitle: String? = null
     var source: BaseSource? = null
@@ -637,6 +640,7 @@ object VideoPlay : CoroutineScope by MainScope() {
         // 重置可能残留的上一次会话状态，防止旧数据泄漏（当旧 Activity 未被销毁时尤为重要）
         rssStar = null
         rssRecord = null
+        videoCover = null
         danmakuStr = null
         danmakuFile = null
         lockCurScreen = false
@@ -783,5 +787,9 @@ object VideoPlay : CoroutineScope by MainScope() {
         }
     }
 
-    fun getDisplayCover(): String? = book?.let { BookCover.getDisplayCover(it) } ?: rssStar?.image ?: rssRecord?.image
+    fun getDisplayCover(): String? =
+        videoCover?.takeIf { it.isNotBlank() }
+            ?: book?.let { BookCover.getDisplayCover(it) }
+            ?: rssStar?.image
+            ?: rssRecord?.image
 }

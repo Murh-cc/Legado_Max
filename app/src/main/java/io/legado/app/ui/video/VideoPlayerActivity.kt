@@ -1,5 +1,8 @@
 package io.legado.app.ui.video
 
+import io.legado.app.help.glide.OkHttpModelLoader
+import io.legado.app.help.glide.ImageLoader
+import android.widget.ImageView
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -260,8 +263,24 @@ class VideoPlayerActivity :
             finish()
             return
         }
+        VideoPlay.videoCover = intent.getStringExtra("videoCover")
         VideoPlay.startPlay(playerView)
         VideoPlay.saveRead()
+    }
+
+    private fun showVideoCover() {
+        val cover = VideoPlay.getDisplayCover()?.takeIf { it.isNotBlank() } ?: return
+        val coverView = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        val request = ImageLoader.load(this, cover)
+        VideoPlay.source?.getKey()?.takeIf { it.isNotBlank() }?.let { origin ->
+            request.apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, origin))
+        }
+        request.into(coverView)
+        playerView.setThumbImageView(coverView)
+        playerView.setThumbPlay(true)
+        playerView.getThumbImageViewLayout()?.visibility = View.VISIBLE
     }
 
     private fun initView() {
@@ -271,6 +290,7 @@ class VideoPlayerActivity :
         // 订阅源视频、java.openVideoPlayer 直链、书籍信息取不到（详情区为空）时同样要显示，
         // 所以必须在 book 判空之前装配，避免这些入口直接 return 掉
         updateQuickJumpButtonsState()
+        showVideoCover()
         val book = VideoPlay.book
         if (book == null) {
             binding.data.invisible()

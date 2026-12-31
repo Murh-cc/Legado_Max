@@ -316,6 +316,11 @@ interface JsExtensions : JsEncodeUtils {
      * @param isFloat 是否悬浮窗打开
      */
     @JavascriptInterface
+    fun openVideoPlayer(url: String, title: String, isFloat: Boolean, cover: String?) {
+        SourceHelp.openVideoPlayer(getSource(), url, title, isFloat, cover)
+    }
+
+    @JavascriptInterface
     fun openVideoPlayer(url: String, title: String, isFloat: Boolean) {
         SourceHelp.openVideoPlayer(getSource(), url, title, isFloat)
     }
