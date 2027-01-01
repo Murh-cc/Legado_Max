@@ -5,6 +5,24 @@
     tools:ignore="AlwaysShowAction">
 
     <item
+        android:id="@+id/menu_audio_timer"
+        android:icon="@drawable/ic_timer_black_24dp"
+        android:title="@string/set_timer"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_audio_speed"
+        android:icon="@drawable/ic_speed_control"
+        android:title="@string/speed_control"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_audio_play_mode"
+        android:icon="@drawable/ic_play_mode_list_end_stop"
+        android:title="@string/play_mode"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/menu_custom_btn"
         android:icon="@drawable/ic_custom"
         android:title="@string/custom_button"

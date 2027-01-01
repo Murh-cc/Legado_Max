@@ -2873,4 +2873,6 @@
     <string name="switch_play_source">切换线路</string>
     <string name="play_line_count">播放线路 · 共 %1$d 条</string>
     <string name="play_line_default">线路%1$d</string>
+    <string name="audio_playlist_title">播放列表</string>
+    <string name="audio_playlist_count">共 %1$d 项</string>
 </resources>

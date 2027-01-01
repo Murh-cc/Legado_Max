@@ -1,5 +1,9 @@
 package io.legado.app.ui.book.audio
 
+import androidx.core.view.WindowCompat
+import kotlin.math.abs
+import android.view.MotionEvent
+import android.view.GestureDetector
 import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
@@ -70,7 +74,7 @@ import io.legado.app.utils.gone
  */
 @SuppressLint("ObsoleteSdkInt")
 class AudioPlayActivity :
-    VMBaseActivity<ActivityAudioPlayBinding, AudioPlayViewModel>(toolBarTheme = Theme.Dark),
+    VMBaseActivity<ActivityAudioPlayBinding, AudioPlayViewModel>(toolBarTheme = Theme.Light),
     ChangeBookSourceDialog.CallBack,
     AudioPlay.CallBack {
 
@@ -103,11 +107,17 @@ class AudioPlayActivity :
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         binding.titleBar.setBackgroundResource(R.color.transparent)
+        binding.titleBar.title = getString(R.string.audio_play_t)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
         // 顶栏改成透明后重算前景色，避免标题沿用"不透明底"时的旧配色而与图标不同色（同书籍详情页）
         binding.titleBar.refreshTopBarContentColor()
         AudioPlay.register(this)
         viewModel.titleData.observe(this) { name ->
-            binding.titleBar.title = name
+            binding.titleBar.title = getString(R.string.audio_play_t)
+            binding.tvArtist.text = AudioPlay.book?.author?.takeIf { it.isNotBlank() } ?: name
             val lyric = AudioPlay.durChapter?.getVariable("lyric")?.takeIf { it.isNotBlank() }
             upLyric(lyric ?: AudioPlay.durLyric)
         }
@@ -138,6 +148,7 @@ class AudioPlayActivity :
             menu.findItem(R.id.menu_edit_source)?.isVisible = false
             menu.findItem(R.id.menu_login)?.isVisible = false
         }
+        menu.findItem(R.id.menu_audio_play_mode)?.setIcon(playMode.iconRes)
         menu.findItem(R.id.menu_wake_lock)?.isChecked = AppConfig.audioPlayUseWakeLock
         menu.findItem(R.id.menu_audio_play_cache)?.isChecked = AppConfig.audioPlayCacheEnabled
         menu.findItem(R.id.menu_audio_cache)?.icon?.setTintMutate(primaryTextColor)
@@ -170,6 +181,9 @@ class AudioPlayActivity :
                 }
             }
 
+            R.id.menu_audio_timer -> timerSliderPopup.showAsDropDown(binding.titleBar, 0, 0)
+            R.id.menu_audio_speed -> speedControlPopup.showAsDropDown(binding.titleBar, 0, 0)
+            R.id.menu_audio_play_mode -> AudioPlay.changePlayMode()
             R.id.menu_wake_lock -> AppConfig.audioPlayUseWakeLock = !AppConfig.audioPlayUseWakeLock
             R.id.menu_audio_play_cache ->
                 AppConfig.audioPlayCacheEnabled = !AppConfig.audioPlayCacheEnabled
@@ -227,9 +241,40 @@ class AudioPlayActivity :
         })
     }
 
+    private val playlistGestureDetector by lazy {
+        GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(
+                e1: MotionEvent?,
+                e2: MotionEvent?,
+                velocityX: Float,
+                velocityY: Float
+            ): Boolean {
+                if (e1 == null || e2 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (dy < -80f && abs(dy) > abs(dx) && abs(velocityY) > 600f) {
+                    openAudioPlaylist()
+                    return true
+                }
+                return false
+            }
+        })
+    }
+
+    private fun openAudioPlaylist() {
+        if (supportFragmentManager.findFragmentByTag("audioPlaylist") != null) return
+        AudioPlaylistDialog().show(supportFragmentManager, "audioPlaylist")
+    }
+
     private fun initView() {
-        if (AudioPlay.isDirect) {
-            binding.ivChapter.gone()
+        binding.lyricViewX.setNormalColor(android.graphics.Color.parseColor("#6F7680"))
+        binding.lyricViewX.setCurrentColor(accentColor)
+        binding.root.setOnTouchListener { _, event ->
+            playlistGestureDetector.onTouchEvent(event)
+            false
+        }
+        binding.tvSubTitle.setOnClickListener {
+            openAudioPlaylist()
         }
         observeEventSticky<AudioPlay.PlayMode>(EventBus.PLAY_MODE_CHANGED) {
             playMode = it
@@ -294,10 +339,8 @@ class AudioPlayActivity :
     }
 
     private fun upCover(path: String?) {
-        BookCover.load(this, path, sourceOrigin = AudioPlay.bookSource?.bookSourceUrl) {
-            BookCover.loadBlur(this, path, sourceOrigin = AudioPlay.bookSource?.bookSourceUrl)
-                .into(binding.ivBg)
-        }.into(binding.ivCover)
+        BookCover.load(this, path, sourceOrigin = AudioPlay.bookSource?.bookSourceUrl)
+            .into(binding.ivCover)
     }
 
     override fun upLyric(lyric: String?) {
@@ -440,18 +483,6 @@ class AudioPlayActivity :
         }
         observeEventSticky<Int>(EventBus.AUDIO_BUFFER_PROGRESS) {
             binding.playerProgress.secondaryProgress = it
-        }
-        observeEventSticky<Float>(EventBus.AUDIO_SPEED) {
-            if (it == 1f) {
-                binding.tvSpeed.invisible()
-            } else {
-                binding.tvSpeed.text = String.format(Locale.ROOT, "%.1fX", it)
-                binding.tvSpeed.visible()
-            }
-        }
-        observeEventSticky<Int>(EventBus.AUDIO_DS) {
-            binding.tvTimer.text = "${it}m"
-            binding.tvTimer.visible(it > 0)
         }
     }
 
